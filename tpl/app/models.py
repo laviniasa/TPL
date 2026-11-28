@@ -639,7 +639,8 @@ class Campanha(db.Model):
         unique=True
     )
 
-    # Local da campanha: todos os carrinhos ficam nele
+    # Local principal da campanha: é o local sugerido para cada
+    # novo horário, mas cada horário pode ter um local diferente
     local_id = db.Column(
         db.Integer,
         db.ForeignKey("local.id"),
@@ -656,6 +657,22 @@ class Campanha(db.Model):
         cascade="all, delete-orphan",
         order_by="CampanhaHorario.hora_inicio"
     )
+
+    @property
+    def locais_usados(self):
+        """Locais diferentes usados nos horários (em ordem alfabética).
+        Sem horários ainda, devolve só o local principal."""
+
+        vistos = {}
+
+        for h in self.horarios:
+            if h.local and h.local_id not in vistos:
+                vistos[h.local_id] = h.local
+
+        if not vistos and self.local:
+            vistos[self.local_id] = self.local
+
+        return sorted(vistos.values(), key=lambda l: l.nome.lower())
 
 
 class CampanhaHorario(db.Model):

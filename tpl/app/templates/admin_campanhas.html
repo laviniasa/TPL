@@ -78,7 +78,7 @@
         <div class="campanha-info">
             {{ dias_curtos[c.data.weekday()]|capitalize }}, {{ c.data.strftime('%d/%m/%Y') }}
             {% if c.data == hoje %}• <strong>hoje</strong>{% endif %}
-            {% if c.local %}• 📍 {{ c.local.nome }}{% endif %}
+            {% if c.locais_usados %}• 📍 {{ c.locais_usados|map(attribute='nome')|join(', ') }}{% endif %}
             •
             {% if c.horarios %}
                 {{ c.horarios|length }} horário{{ '' if c.horarios|length == 1 else 's' }}
@@ -112,7 +112,7 @@
             </div>
 
             <div class="field" style="margin-top: 10px;">
-                <label for="local">Local (todos os carrinhos ficam nele)</label>
+                <label for="local">Local principal (depois dá para colocar cada horário em um local diferente)</label>
                 <select id="local" name="local_id" required>
                     <option value="" disabled selected>Escolha o local</option>
                     {% for local in locais %}

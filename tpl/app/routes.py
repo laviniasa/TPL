@@ -3291,11 +3291,17 @@ def editar_campanha(campanha_id):
     campanha.nome = nome
     campanha.data = data
 
-    # Todos os carrinhos ficam no local da campanha
-    campanha.local_id = local_id
+    # Mudou o local principal: os horários que estavam no local
+    # principal antigo vão junto. Os que já estavam em outro local
+    # (escolhido de propósito) continuam onde estão.
+    local_antigo = campanha.local_id
 
-    for horario in campanha.horarios:
-        horario.local_id = local_id
+    if local_antigo != local_id:
+        for horario in campanha.horarios:
+            if horario.local_id == local_antigo:
+                horario.local_id = local_id
+
+    campanha.local_id = local_id
 
     db.session.commit()
 
@@ -3392,13 +3398,14 @@ def _validar_horario_campanha(campanha, form, ignorar_id=None):
 
     try:
         carrinho_id = int(form.get("carrinho_id", ""))
-        # Todos os horários usam o local da campanha
-        local_id = campanha.local_id or int(form.get("local_id", ""))
+        # Cada horário pode ter seu próprio local;
+        # se não vier nenhum, usa o local principal da campanha
+        local_id = int(form.get("local_id", "") or campanha.local_id or "")
         inicio = _ler_hora(form.get("hora_inicio", ""))
         fim = _ler_hora(form.get("hora_fim", ""))
         vagas = int(form.get("quantidade_maxima", "") or 3)
     except ValueError:
-        return None, "Preencha carrinho, início e fim."
+        return None, "Preencha carrinho, local, início e fim."
 
     if vagas < 1:
         return None, "O número de vagas deve ser pelo menos 1."
@@ -3447,10 +3454,12 @@ def adicionar_horario_campanha(campanha_id):
     campanha.horarios.append(CampanhaHorario(**dados))
     db.session.commit()
 
+    local = db.session.get(Local, dados["local_id"])
+
     return _voltar_campanha(
         campanha.id,
         f"Horário adicionado: {dados['hora_inicio'].strftime('%H:%M')} às "
-        f"{dados['hora_fim'].strftime('%H:%M')}.",
+        f"{dados['hora_fim'].strftime('%H:%M')} em {local.nome}.",
         "success"
     )
 

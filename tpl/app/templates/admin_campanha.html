@@ -24,7 +24,7 @@
                     <input type="date" name="data" value="{{ campanha.data.isoformat() }}" required>
                 </div>
                 <div class="field" style="margin-top: 8px;">
-                    <label>Local</label>
+                    <label>Local principal</label>
                     <select name="local_id" required>
                         {% if not campanha.local %}<option value="" disabled selected>Escolha o local</option>{% endif %}
                         {% for local in locais %}
@@ -152,6 +152,18 @@
 
     .horario-hora small { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
 
+    .horario-local {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .local-dica { margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+    .campo-inteiro { grid-column: 1 / -1; }
+
     .icone {
         width: 38px;
         height: 38px;
@@ -208,13 +220,22 @@
 {% block content %}
 
     {% if campanha.local %}
+        {% set usados = campanha.locais_usados %}
         <div class="local-campanha">
-            📍 <strong>{{ campanha.local.nome }}</strong>
-            <span>• todos os carrinhos</span>
+            {% if usados|length > 1 %}
+                📍 <strong>{{ usados|map(attribute='nome')|join(', ') }}</strong>
+                <span>• {{ usados|length }} locais</span>
+            {% else %}
+                📍 <strong>{{ (usados[0] if usados else campanha.local).nome }}</strong>
+                <span>• todos os carrinhos</span>
+            {% endif %}
+            <div class="local-dica">
+                Cada horário pode ser em um local diferente: escolha o local ao adicionar ou editar o horário.
+            </div>
         </div>
     {% else %}
         <div class="alerta">
-            ⚠️ Esta campanha está <strong>sem local</strong>. Toque em ⋯ no topo e escolha o local.
+            ⚠️ Esta campanha está <strong>sem local</strong>. Toque em ⋯ no topo e escolha o local principal.
         </div>
     {% endif %}
 
@@ -267,6 +288,7 @@
                     <span class="horario-hora">
                         {{ h.hora_inicio.strftime('%H:%M') }} – {{ h.hora_fim.strftime('%H:%M') }}
                         <small>{{ h.quantidade_maxima }} vagas</small>
+                        <span class="horario-local">📍 {{ h.local.nome if h.local else 'Sem local' }}</span>
                     </span>
                     <button type="button" class="icone" aria-label="Editar horário" onclick="alternarEdicao({{ h.id }})">✏️</button>
                 </div>
@@ -287,6 +309,17 @@
                             <div class="field">
                                 <label>Vagas</label>
                                 <input type="number" name="quantidade_maxima" min="1" max="20" value="{{ h.quantidade_maxima }}" required>
+                            </div>
+                            <div class="field">
+                                <label>Local</label>
+                                <select name="local_id" required>
+                                    {% for local in locais %}
+                                    <option value="{{ local.id }}" {% if local.id == h.local_id %}selected{% endif %}>{{ local.nome }}</option>
+                                    {% endfor %}
+                                    {% if h.local and not h.local.ativo %}
+                                    <option value="{{ h.local_id }}" selected>{{ h.local.nome }} (inativo)</option>
+                                    {% endif %}
+                                </select>
                             </div>
                         </div>
 
@@ -354,7 +387,19 @@
                     <label>Vagas</label>
                     <input type="number" name="quantidade_maxima" min="1" max="20" value="3" required>
                 </div>
+                <div class="field campo-inteiro">
+                    <label>Local</label>
+                    <select name="local_id" required>
+                        {% for local in locais %}
+                        <option value="{{ local.id }}" {% if local.id == campanha.local_id %}selected{% endif %}>{{ local.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
             </div>
+
+            <a class="link-local" href="{{ url_for('routes.admin_locais') }}">
+                O local não está na lista? Cadastre em Locais
+            </a>
 
             <div class="acoes">
                 <button type="submit" class="btn btn-primary">Salvar horário</button>
@@ -364,7 +409,7 @@
         </form>
 
         {% else %}
-            <p>Escolha o local da campanha (no ⋯ do topo) antes de adicionar horários.</p>
+            <p>Escolha o local principal da campanha (no ⋯ do topo) antes de adicionar horários.</p>
         {% endif %}
 
     </section>

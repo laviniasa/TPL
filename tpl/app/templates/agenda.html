@@ -2010,7 +2010,9 @@
                     <strong>📣 Campanha de {{ campanha.nome }}: horários especiais</strong>
                     <span>
                         Hoje a programação é diferente da normal.
-                        {% if campanha.local %}Todos os carrinhos ficam em 📍 {{ campanha.local.nome }}.{% endif %}
+                        {% set usados = campanha.locais_usados %}
+                        {% if usados|length == 1 %}Todos os carrinhos ficam em 📍 {{ usados[0].nome }}.
+                        {% elif usados|length > 1 %}Carrinhos em 📍 {{ usados|map(attribute='nome')|join(', ') }}: confira o local de cada horário.{% endif %}
                     </span>
                 </div>
                 {% endif %}
